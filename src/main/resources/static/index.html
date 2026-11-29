@@ -159,14 +159,17 @@
       </div>
     </section>
 
+    <p>Last event received: <time id="last-event">Waiting for data...</time></p>
     <section class="grid">
       <article class="panel">
         <h2>message</h2>
         <pre id="message-output">Waiting for data...</pre>
+        <button type="button" data-copy="message-output" aria-label="Copy message payload" disabled>Copy</button>
       </article>
       <article class="panel">
         <h2>dto</h2>
         <pre id="dto-output">Waiting for data...</pre>
+        <button type="button" data-copy="dto-output" aria-label="Copy dto payload" disabled>Copy</button>
       </article>
     </section>
   </main>
@@ -180,6 +183,27 @@
     const statusText = document.querySelector('#status-text');
     const messageOutput = document.querySelector('#message-output');
     const dtoOutput = document.querySelector('#dto-output');
+
+    const lastEvent = document.querySelector('#last-event');
+    function displayEvent(output, event) {
+      output.textContent = formatEvent(event);
+      const now = new Date();
+      lastEvent.dateTime = now.toISOString();
+      lastEvent.textContent = now.toLocaleString();
+      document.querySelector('[data-copy="' + output.id + '"]').disabled = false;
+    }
+
+    for (const button of document.querySelectorAll('[data-copy]')) {
+      button.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(document.getElementById(button.dataset.copy).textContent);
+          button.textContent = 'Copied';
+        } catch {
+          button.textContent = 'Copy failed';
+        }
+        setTimeout(() => { button.textContent = 'Copy'; }, 1800);
+      });
+    }
 
     let source;
 
@@ -228,10 +252,10 @@
       source.onopen = () => setStatus('Connected', 'connected');
       source.onerror = () => setStatus('Connection error or reconnecting...', 'error');
       source.onmessage = event => {
-        messageOutput.textContent = formatEvent(event);
+        displayEvent(messageOutput, event);
       };
       source.addEventListener('dto', event => {
-        dtoOutput.textContent = formatEvent(event);
+        displayEvent(dtoOutput, event);
       });
     });
 
